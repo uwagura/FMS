@@ -790,7 +790,8 @@ module fms
                               fms_time_manager_get_date_julian => get_date_julian, &
                               fms_time_manager_get_date_no_leap => get_date_no_leap, &
                               fms_time_manager_date_to_string => date_to_string
-  use get_cal_time_mod, only: fms_get_cal_time => get_cal_time
+  use get_cal_time_mod, only: fms_get_cal_time => get_cal_time, &
+                              fms_get_cal_time_init => get_cal_time_init
 
   !> generic exchange
   use gex_mod,          only: fms_gex_init => gex_init, &
