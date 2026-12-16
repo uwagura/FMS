@@ -38,11 +38,11 @@ use platform_mod,     only: r8_kind, r4_kind
 implicit none
 private
 
-public :: get_cal_time
+public :: get_cal_time, get_cal_time_init
 
-logical :: module_is_initialized=.false. !> This module is initialized on
-                                         !! the first call to get_cal_time
-                                         !! because there is no constructor.
+logical :: module_is_initialized=.false. !> This module is initialized by get_cal_time_init,
+                                         !! or on the first call to get_cal_time if
+                                         !! get_cal_time_init has not been called.
 ! <NAMELIST NAME="get_cal_time_nml">
 ! <DATA NAME="allow_calendar_conversion" TYPE="logical"  DEFAULT=".true.">
 !   This sets the default value of the optional argument named "permit_calendar_conversion" of get_cal_time.
@@ -68,6 +68,25 @@ interface get_cal_time
 end interface
 
 contains
+
+!> @brief Reads get_cal_time_nml and writes the module version and namelist to the log file.
+!!
+!! Calling this is optional: get_cal_time calls it on first use. Call it explicitly when
+!! the first call to get_cal_time might happen on a pelist other than the one the module
+!! should be logged from, as every root of the current pelist writes its own log file.
+subroutine get_cal_time_init()
+integer :: ierr, io, logunit
+
+if(module_is_initialized) return
+read (input_nml_file, get_cal_time_nml, iostat=io)
+ierr = check_nml_error (io, 'get_cal_time_nml')
+
+call write_version_number("get_cal_time_MOD", version)
+logunit = stdlog()
+if(mpp_pe() == mpp_root_pe()) write (logunit, nml=get_cal_time_nml)
+module_is_initialized = .true.
+end subroutine get_cal_time_init
+
 !> @brief Calculates what a given calendar time would be after a interval of time
 !!
 !! @param time_increment A time interval
@@ -167,7 +186,7 @@ type(time_type) :: get_calendar_time
 integer :: year, month, day, hour, minute, second
 integer :: i1, increment_seconds, increment_days, increment_years, increment_months
 real(r8_kind)    :: month_fraction
-integer :: calendar_tm_i, calendar_in_i, ierr, io, logunit
+integer :: calendar_tm_i, calendar_in_i
 logical :: correct_form
 character(len=32) :: calendar_in_c
 character(len=64) :: err_msg
@@ -177,15 +196,7 @@ logical :: permit_conversion_local
 integer, parameter :: spd_int = 86400 !< seconds per day as int
 real(r8_kind), parameter :: spd_real = 86400.0_r8_kind !< seconds per day as 64 bit real
 
-if(.not.module_is_initialized) then
-  read (input_nml_file, get_cal_time_nml, iostat=io)
-  ierr = check_nml_error (io, 'get_cal_time_nml')
-
-  call write_version_number("get_cal_time_MOD", version)
-  logunit = stdlog()
-  if(mpp_pe() == mpp_root_pe()) write (logunit, nml=get_cal_time_nml)
-  module_is_initialized = .true.
-endif
+if(.not.module_is_initialized) call get_cal_time_init()
 
 if(present(permit_calendar_conversion)) then
   permit_conversion_local = permit_calendar_conversion

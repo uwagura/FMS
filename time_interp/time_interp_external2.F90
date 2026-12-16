@@ -48,7 +48,7 @@ module time_interp_external2_mod
   use time_manager_mod, only : time_type, get_date, set_date, operator ( >= ) , operator ( + ) , days_in_month, &
                             operator( - ), operator ( / ), operator ( // ) , days_in_year, increment_time, &
                             set_time, get_time, operator( > ), get_calendar_type, NO_CALENDAR
-  use get_cal_time_mod, only : get_cal_time
+  use get_cal_time_mod, only : get_cal_time, get_cal_time_init
   use mpp_domains_mod, only : domain2d, mpp_get_compute_domain, mpp_get_data_domain, &
        mpp_get_global_domain, NULL_DOMAIN2D
   use time_interp_mod, only : time_interp, time_interp_init
@@ -207,6 +207,7 @@ module time_interp_external2_mod
       module_initialized = .true.
 
       call time_interp_init()
+      call get_cal_time_init()
 
       return
 
